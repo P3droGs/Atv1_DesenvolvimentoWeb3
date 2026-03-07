@@ -1,52 +1,400 @@
-
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>Associações Pessoa x Carro</title>
+<title>Sistema Pessoa x Carro</title>
+
+<style>
+body{
+    font-family: Arial;
+    margin:40px;
+}
+
+section{
+    border:1px solid #ccc;
+    padding:20px;
+    margin-bottom:30px;
+}
+
+input{
+    margin:5px;
+}
+
+button{
+    margin:5px;
+    cursor:pointer;
+}
+
+table{
+    border-collapse: collapse;
+    margin-top:10px;
+}
+
+td,th{
+    border:1px solid #ccc;
+    padding:8px;
+}
+</style>
 </head>
+
 <body>
 
-<h1>Associar Pessoa a Carro</h1>
+<h1>Sistema Pessoa x Carro</h1>
+
+<!-- CADASTRAR PESSOA -->
+<section>
+
+<h2>Cadastrar Pessoa</h2>
+
+<input id="nomePessoa" placeholder="Nome">
+<input id="emailPessoa" placeholder="Email">
+
+<button onclick="criarPessoa()">Cadastrar</button>
+
+<table id="tabelaPessoas">
+<thead>
+<tr>
+<th>ID</th>
+<th>Nome</th>
+<th>Email</th>
+<th>Ações</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+</section>
+
+<!-- CADASTRAR CARRO -->
+<section>
+
+<h2>Cadastrar Carro</h2>
+
+<input id="modeloCarro" placeholder="Modelo">
+<input id="marcaCarro" placeholder="Marca">
+<input id="anoCarro" placeholder="Ano">
+
+<button onclick="criarCarro()">Cadastrar</button>
+
+<table id="tabelaCarros">
+<thead>
+<tr>
+<th>ID</th>
+<th>Modelo</th>
+<th>Marca</th>
+<th>Ano</th>
+<th>Ações</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+</section>
+
+<!-- ASSOCIAR -->
+<section>
+
+<h2>Associar Pessoa a Carro</h2>
 
 <input id="pessoaId" placeholder="Pessoa ID">
 <input id="carroId" placeholder="Carro ID">
+
 <button onclick="associar()">Associar</button>
 
-<h2>Lista</h2>
-<button onclick="listar()">Carregar</button>
+</section>
 
-<ul id="lista"></ul>
+<!-- LISTAR ASSOCIAÇÕES -->
+<section>
+
+<h2>Associações</h2>
+
+<button onclick="listarAssociacoes()">Atualizar lista</button>
+
+<table id="tabelaAssociacoes">
+
+<thead>
+<tr>
+<th>ID</th>
+<th>Pessoa</th>
+<th>Carro</th>
+<th>Ação</th>
+</tr>
+</thead>
+
+<tbody></tbody>
+
+</table>
+
+</section>
 
 <script>
+
 const API = "http://localhost:3000"
 
-async function associar() {
-  const pessoaId = Number(document.getElementById("pessoaId").value)
-  const carroId = Number(document.getElementById("carroId").value)
 
-  await fetch(API + "/associacoes", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pessoaId, carroId })
-  })
+/* =========================
+CRIAR PESSOA
+========================= */
 
-  listar()
+async function criarPessoa(){
+
+const nome = document.getElementById("nomePessoa").value
+const email = document.getElementById("emailPessoa").value
+
+await fetch(API+"/pessoas",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({nome,email})
+})
+
+listarPessoas()
+
 }
 
-async function listar() {
-  const res = await fetch(API + "/associacoes")
-  const data = await res.json()
 
-  const ul = document.getElementById("lista")
-  ul.innerHTML = ""
+/* =========================
+LISTAR PESSOAS
+========================= */
 
-  data.forEach(item => {
-    const li = document.createElement("li")
-    li.innerText = item.pessoa.nome + " -> " + item.carro.modelo
-    ul.appendChild(li)
-  })
+async function listarPessoas(){
+
+const res = await fetch(API+"/pessoas")
+const pessoas = await res.json()
+
+const tbody = document.querySelector("#tabelaPessoas tbody")
+
+tbody.innerHTML=""
+
+pessoas.forEach(p =>{
+
+tbody.innerHTML += `
+<tr>
+<td>${p.id}</td>
+<td>${p.nome}</td>
+<td>${p.email}</td>
+<td>
+
+<button onclick="deletarPessoa(${p.id})">Excluir</button>
+<button onclick="editarPessoa(${p.id},'${p.nome}','${p.email}')">Editar</button>
+
+</td>
+</tr>
+`
+
+})
+
 }
+
+
+/* =========================
+EDITAR PESSOA
+========================= */
+
+async function editarPessoa(id,nome,email){
+
+const novoNome = prompt("Novo nome",nome)
+const novoEmail = prompt("Novo email",email)
+
+await fetch(API+"/pessoas/"+id,{
+method:"PUT",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+nome:novoNome,
+email:novoEmail
+})
+})
+
+listarPessoas()
+
+}
+
+
+/* =========================
+DELETAR PESSOA
+========================= */
+
+async function deletarPessoa(id){
+
+await fetch(API+"/pessoas/"+id,{
+method:"DELETE"
+})
+
+listarPessoas()
+
+}
+
+
+/* =========================
+CRIAR CARRO
+========================= */
+
+async function criarCarro(){
+
+const modelo = document.getElementById("modeloCarro").value
+const marca = document.getElementById("marcaCarro").value
+const ano = document.getElementById("anoCarro").value
+
+await fetch(API+"/carros",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({modelo,marca,ano:Number(ano)})
+})
+
+listarCarros()
+
+}
+
+
+/* =========================
+LISTAR CARROS
+========================= */
+
+async function listarCarros(){
+
+const res = await fetch(API+"/carros")
+const carros = await res.json()
+
+const tbody = document.querySelector("#tabelaCarros tbody")
+
+tbody.innerHTML=""
+
+carros.forEach(c =>{
+
+tbody.innerHTML += `
+<tr>
+<td>${c.id}</td>
+<td>${c.modelo}</td>
+<td>${c.marca}</td>
+<td>${c.ano}</td>
+
+<td>
+<button onclick="deletarCarro(${c.id})">Excluir</button>
+<button onclick="editarCarro(${c.id},'${c.modelo}','${c.marca}',${c.ano})">Editar</button>
+</td>
+
+</tr>
+`
+
+})
+
+}
+
+
+/* =========================
+EDITAR CARRO
+========================= */
+
+async function editarCarro(id,modelo,marca,ano){
+
+const novoModelo = prompt("Modelo",modelo)
+const novaMarca = prompt("Marca",marca)
+const novoAno = prompt("Ano",ano)
+
+await fetch(API+"/carros/"+id,{
+method:"PUT",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+modelo:novoModelo,
+marca:novaMarca,
+ano:Number(novoAno)
+})
+})
+
+listarCarros()
+
+}
+
+
+/* =========================
+DELETAR CARRO
+========================= */
+
+async function deletarCarro(id){
+
+await fetch(API+"/carros/"+id,{
+method:"DELETE"
+})
+
+listarCarros()
+
+}
+
+
+/* =========================
+ASSOCIAR
+========================= */
+
+async function associar(){
+
+const pessoaId = Number(document.getElementById("pessoaId").value)
+const carroId = Number(document.getElementById("carroId").value)
+
+await fetch(API+"/associacoes",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({pessoaId,carroId})
+})
+
+listarAssociacoes()
+
+}
+
+
+/* =========================
+LISTAR ASSOCIAÇÕES
+========================= */
+
+async function listarAssociacoes(){
+
+const res = await fetch(API+"/associacoes")
+const dados = await res.json()
+
+const tbody = document.querySelector("#tabelaAssociacoes tbody")
+
+tbody.innerHTML=""
+
+dados.forEach(a=>{
+
+tbody.innerHTML+=`
+<tr>
+
+<td>${a.id}</td>
+<td>${a.pessoa.nome}</td>
+<td>${a.carro.modelo}</td>
+
+<td>
+<button onclick="deletarAssociacao(${a.id})">Excluir</button>
+</td>
+
+</tr>
+`
+
+})
+
+}
+
+
+/* =========================
+DELETAR ASSOCIAÇÃO
+========================= */
+
+async function deletarAssociacao(id){
+
+await fetch(API+"/associacoes/"+id,{
+method:"DELETE"
+})
+
+listarAssociacoes()
+
+}
+
+
+/* carregar ao iniciar */
+
+listarPessoas()
+listarCarros()
+listarAssociacoes()
+
 </script>
 
 </body>
